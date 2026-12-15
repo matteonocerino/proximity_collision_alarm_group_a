@@ -1,3 +1,5 @@
+import time
+
 try:
     import RPi.GPIO as GPIO
 except (ImportError, RuntimeError):
@@ -6,11 +8,44 @@ from proximity_collision_alarm_error import ProximityCollisionAlarmError
 
 
 class ProximityCollisionAlarm:
+    TRIG_PIN = 7     # pin fisico (BOARD) collegato al trigger dell'HC-SR04
+    ECHO_PIN = 11    # pin fisico (BOARD) collegato all'echo (con partitore)
+    MIN_DISTANCE = 2.0
+    MAX_DISTANCE = 400.0
+    WATCHDOG = 0.05  # 50 ms
+
     def __init__(self):
-        pass
+        GPIO.setmode(GPIO.BOARD)
+        GPIO.setup(self.TRIG_PIN, GPIO.OUT)
+        GPIO.output(self.TRIG_PIN, GPIO.LOW)
+        GPIO.setup(self.ECHO_PIN, GPIO.IN)
 
     def get_distance(self) -> float:
-        pass
+        GPIO.output(self.TRIG_PIN, GPIO.LOW)
+        time.sleep(0.06)  # 60 ms di assestamento
+
+        GPIO.output(self.TRIG_PIN, GPIO.HIGH)
+        time.sleep(0.00001)  # impulso da 10 µs
+        GPIO.output(self.TRIG_PIN, GPIO.LOW)
+
+        # attesa del fronte di salita
+        deadline = time.time() + self.WATCHDOG
+        while GPIO.input(self.ECHO_PIN) == GPIO.LOW:
+            if time.time() > deadline:
+                raise ProximityCollisionAlarmError("Echo rising edge timeout")
+        pulse_start = time.time()
+
+        # attesa del fronte di discesa
+        deadline = pulse_start + self.WATCHDOG
+        while GPIO.input(self.ECHO_PIN) == GPIO.HIGH:
+            if time.time() > deadline:
+                raise ProximityCollisionAlarmError("Echo falling edge timeout")
+        pulse_end = time.time()
+
+        distance = round((pulse_end - pulse_start) * 34300 / 2, 2)
+        if not self.MIN_DISTANCE <= distance <= self.MAX_DISTANCE:
+            raise ProximityCollisionAlarmError(f"Distance out of range: {distance} cm")
+        return distance
 
     def set_buzzer(self, state: bool) -> None:
         pass
@@ -22,4 +57,4 @@ class ProximityCollisionAlarm:
         pass
 
     def cleanup(self) -> None:
-        pass
+        GPIO.cleanup()
