@@ -15,11 +15,10 @@ def main():
     try:
         while True:
             try:
-                #########################################
-                pass # REMOVE THIS LINE
-                ####### IMPLEMENT YOUR CODE HERE ########
-
-                #########################################
+                alarm.update_alarm()
+                alarm.stop_alarm()
+                status = "ON" if alarm.alarm_on else "OFF"
+                print(f"Alarm: {status}")
             except ProximityCollisionAlarmError as e:
                 print(f"[FAULT] {e}")
             time.sleep(0.3)
