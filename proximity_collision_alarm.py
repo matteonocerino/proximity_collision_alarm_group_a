@@ -59,7 +59,11 @@ class ProximityCollisionAlarm:
         self.alarm_on = state
 
     def update_alarm(self) -> None:
-        pass
+        distance = self.get_distance()
+        if distance < 20.0:
+            self.set_buzzer(True)
+        else:
+            self.set_buzzer(False)
 
     def stop_alarm(self) -> None:
         pass
