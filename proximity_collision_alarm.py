@@ -10,6 +10,7 @@ from proximity_collision_alarm_error import ProximityCollisionAlarmError
 class ProximityCollisionAlarm:
     TRIG_PIN = 7     # pin fisico (BOARD) collegato al trigger dell'HC-SR04
     ECHO_PIN = 11    # pin fisico (BOARD) collegato all'echo (con partitore)
+    BUZZER_PIN = 15  # pin fisico (BOARD) collegato al buzzer
     MIN_DISTANCE = 2.0
     MAX_DISTANCE = 400.0
     WATCHDOG = 0.05  # 50 ms
@@ -19,6 +20,10 @@ class ProximityCollisionAlarm:
         GPIO.setup(self.TRIG_PIN, GPIO.OUT)
         GPIO.output(self.TRIG_PIN, GPIO.LOW)
         GPIO.setup(self.ECHO_PIN, GPIO.IN)
+
+        GPIO.setup(self.BUZZER_PIN, GPIO.OUT)
+        GPIO.output(self.BUZZER_PIN, GPIO.LOW)
+        self.alarm_on = False
 
     def get_distance(self) -> float:
         GPIO.output(self.TRIG_PIN, GPIO.LOW)
@@ -48,7 +53,10 @@ class ProximityCollisionAlarm:
         return distance
 
     def set_buzzer(self, state: bool) -> None:
-        pass
+        if not isinstance(state, bool):
+            raise ProximityCollisionAlarmError(f"Invalid buzzer state: {state!r}")
+        GPIO.output(self.BUZZER_PIN, GPIO.HIGH if state else GPIO.LOW)
+        self.alarm_on = state
 
     def update_alarm(self) -> None:
         pass
@@ -57,4 +65,5 @@ class ProximityCollisionAlarm:
         pass
 
     def cleanup(self) -> None:
+        GPIO.output(self.BUZZER_PIN, GPIO.LOW)
         GPIO.cleanup()
