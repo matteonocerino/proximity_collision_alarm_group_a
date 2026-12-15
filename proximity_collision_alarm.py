@@ -11,6 +11,7 @@ class ProximityCollisionAlarm:
     TRIG_PIN = 7     # pin fisico (BOARD) collegato al trigger dell'HC-SR04
     ECHO_PIN = 11    # pin fisico (BOARD) collegato all'echo (con partitore)
     BUZZER_PIN = 15  # pin fisico (BOARD) collegato al buzzer
+    BUTTON_PIN = 16  # pin fisico (BOARD) collegato al pulsante
     MIN_DISTANCE = 2.0
     MAX_DISTANCE = 400.0
     WATCHDOG = 0.05  # 50 ms
@@ -24,6 +25,8 @@ class ProximityCollisionAlarm:
         GPIO.setup(self.BUZZER_PIN, GPIO.OUT)
         GPIO.output(self.BUZZER_PIN, GPIO.LOW)
         self.alarm_on = False
+
+        GPIO.setup(self.BUTTON_PIN, GPIO.IN, pull_up_down=GPIO.PUD_DOWN)
 
     def get_distance(self) -> float:
         GPIO.output(self.TRIG_PIN, GPIO.LOW)
@@ -66,7 +69,8 @@ class ProximityCollisionAlarm:
             self.set_buzzer(False)
 
     def stop_alarm(self) -> None:
-        pass
+        if GPIO.input(self.BUTTON_PIN) == GPIO.HIGH:
+            self.set_buzzer(False)
 
     def cleanup(self) -> None:
         GPIO.output(self.BUZZER_PIN, GPIO.LOW)
